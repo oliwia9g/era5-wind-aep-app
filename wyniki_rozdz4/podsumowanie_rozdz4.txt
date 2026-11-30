@@ -1,0 +1,31 @@
+PODSUMOWANIE WYNIKÓW DO ROZDZIAŁU 4
+Turbina: Nordex N131/3000, wysokość piasty 120 m, straty 10%, dane ERA5 2025, 657 węzłów.
+
+4.3 Weryfikacja profilu (prędkość na 100 m z 10 m wobec ERA5, wszystkie godziny i węzły):
+  Businger-Dyer, z/L ≤ 1 (model w aplikacji)       bias 0,08 m/s, RMSE 1,08 m/s
+  Profil obojętny (bez poprawki stabilności)       bias 0,17 m/s, RMSE 1,11 m/s
+  Businger-Dyer bez ograniczenia z/L                 bias 0,78 m/s, RMSE 2,46 m/s
+  Beljaars-Holtslag                                  bias 0,38 m/s, RMSE 1,42 m/s
+  Wzór (8) z u* pobranym z ERA5                     bias -2,89 m/s, RMSE 3,16 m/s
+  Korelacja r (model): 0,935; liczba godzin: 5 755 320
+
+4.4 Lokalizacje:
+  Słupsk  v_piasta 7,36 m/s, AEP 11 887 MWh, CF 45,2%, CO2 8 523 t, klasy stałe 9,0% godzin
+  Poznań  v_piasta 6,15 m/s, AEP 8 747 MWh, CF 33,3%, CO2 6 271 t, klasy stałe 13,5% godzin
+  Siedlce  v_piasta 6,12 m/s, AEP 8 739 MWh, CF 33,3%, CO2 6 266 t, klasy stałe 11,8% godzin
+  Kraków  v_piasta 4,98 m/s, AEP 5 683 MWh, CF 21,6%, CO2 4 075 t, klasy stałe 14,2% godzin
+
+4.5 Wpływ modelu na AEP (zmiana względem wariantu bazowego):
+  Słupsk  profil obojętny 0,5%, stała gęstość -0,7%
+  Poznań  profil obojętny 0,7%, stała gęstość -0,8%
+  Siedlce  profil obojętny -0,2%, stała gęstość -0,2%
+  Kraków  profil obojętny 1,3%, stała gęstość 1,3%
+
+4.7 Mapa (wszystkie węzły):
+  CF: min 6,8%, mediana 33,6%, max 50,0%; średnia prędkość na piaście 3,51-7,92 m/s
+
+4.8 Czas obliczeń dla jednego punktu (wczytanie + interpolacja + AEP, bez pamięci podręcznej):
+  Słupsk  0,05 s
+  Poznań  0,04 s
+  Siedlce  0,03 s
+  Kraków  0,04 s

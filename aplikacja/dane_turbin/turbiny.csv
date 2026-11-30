@@ -1,0 +1,7 @@
+"id","nazwa","moc_kw","srednica","v_stop","h_typowa","h_dostepne","oedb_typ","karta_url"
+"v90","Vestas V90-2.0",2000,90,25,105,"80","V90/2000","https://en.wind-turbine-models.com/turbines/16-vestas-v90"
+"ge275","GE 2.75-120",2750,120,25,110,"85;98.3;110;139","GE120/2750","https://en.wind-turbine-models.com/turbines/983-ge-vernova-ge-2.75-120"
+"n131","Nordex N131/3000",3000,131,20,134,"99;114;134","N131/3000","https://en.wind-turbine-models.com/turbines/837-nordex-n131-3000-delta"
+"v126","Vestas V126-3.45",3450,126,22.5,137,"117;137;147;149","V126/3450","https://en.wind-turbine-models.com/turbines/1249-vestas-v126-3.45"
+"swt36","Siemens SWT-3.6-130",3600,130,25,135,"85;115;135;165","SWT130/3600","https://en.wind-turbine-models.com/turbines/1468-siemens-swt-3.6-130"
+"e141","Enercon E-141 EP4",4200,141,25,129,"99;129;135;159","E-141/4200","https://en.wind-turbine-models.com/turbines/1297-enercon-e-141-ep4"

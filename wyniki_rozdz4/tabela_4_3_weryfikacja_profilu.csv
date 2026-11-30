@@ -1,0 +1,6 @@
+"wariant";"bias_ms";"rmse_ms";"liczba_godzin"
+"Businger-Dyer, z/L ≤ 1 (model w aplikacji)";0,08;1,08;5755320
+"Profil obojętny (bez poprawki stabilności)";0,17;1,11;5755320
+"Businger-Dyer bez ograniczenia z/L";0,78;2,46;5755320
+"Beljaars-Holtslag";0,38;1,42;5755320
+"Wzór (8) z u* pobranym z ERA5";-2,89;3,16;5755320
