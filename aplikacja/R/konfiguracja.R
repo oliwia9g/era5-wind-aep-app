@@ -37,7 +37,8 @@ ZETA_MAX <- 1
 # Ścieżki do danych, względem folderu z app.R (można też podać pełną ścieżkę,
 # np. "C:/Users/.../Inz/dane/dane_rds_2025"). Aplikacja sprawdza kolejno:
 # folder .rds (wynik przygotuj_dane.R) -> folder CSV -> tryb demonstracyjny.
-FOLDER_RDS    <- "../dane/dane_rds_2025"
+# na serwerze (shinyapps.io) dane leżą w folderze aplikacji, lokalnie w ../dane
+FOLDER_RDS    <- if (dir.exists("dane_rds_2025")) "dane_rds_2025" else "../dane/dane_rds_2025"
 FOLDER_DANYCH <- "../dane/dane_punkty_2025_657"
 
 # --- Katalog turbin ----------------------------------------------------------
