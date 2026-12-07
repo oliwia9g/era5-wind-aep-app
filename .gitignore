@@ -6,8 +6,11 @@
 .RData
 .Rproj.user/
 
-# dane: za duże na GitHub, odtwarzane skryptami
-dane/
+# dane: surowe pliki ERA5 są za duże na GitHub (odtwarzane skryptami),
+# w repozytorium są tylko pliki .rds potrzebne aplikacji
+dane/*
+!dane/dane_rds_2025/
+dane/dane_rds_2025/era5_polska_2025_calosc.rds
 *.nc
 *.zip
 temp_folder_*/
