@@ -148,7 +148,7 @@ ui <- page_navbar(
            card_header(tags$span("Stabilność atmosfery w ciągu doby (klasy PGT)"),
                        tags$small("schemat Pasquilla-Gifforda-Turnera: wiatr na 10 m, promieniowanie, zachmurzenie")),
            plotlyOutput("plot_pgt_dobowy", height = "320px")),
-      card(card_header("Częstość klas PGT"), plotlyOutput("plot_pgt_klasy", height = "320px"))
+      card(card_header("Częstość klas stabilności"), plotlyOutput("plot_pgt_klasy", height = "320px"))
     ),
     layout_columns(
       col_widths = breakpoints(sm = 12, lg = c(8, 4)), fill = FALSE,
@@ -184,7 +184,8 @@ ui <- page_navbar(
       col_widths = breakpoints(sm = 12, lg = c(8, 4)), fill = FALSE,
       card(full_screen = TRUE, card_header("Krzywa mocy i rozkład godzin pracy"),
            plotlyOutput("plot_krzywa", height = "460px")),
-      card(full_screen = TRUE, card_header("Profil pionowy wiatru"),
+      card(full_screen = TRUE, card_header(tags$span("Kontrola profilu pionowego wiatru"),
+                                              tags$small("profil z 100 m i z 10 m wobec danych ERA5")),
            plotlyOutput("plot_profil", height = "460px"))
     ),
     layout_columns(

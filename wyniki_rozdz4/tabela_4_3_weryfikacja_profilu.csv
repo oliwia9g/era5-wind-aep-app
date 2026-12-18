@@ -1,6 +1,6 @@
-"wariant";"bias_ms";"rmse_ms";"liczba_godzin"
-"Businger-Dyer, z/L ≤ 1 (model w aplikacji)";0,08;1,08;5755320
-"Profil obojętny (bez poprawki stabilności)";0,17;1,11;5755320
-"Businger-Dyer bez ograniczenia z/L";0,78;2,46;5755320
-"Beljaars-Holtslag";0,38;1,42;5755320
-"Wzór (8) z u* pobranym z ERA5";-2,89;3,16;5755320
+"wariant";"mb_ms";"mge_ms";"nmb";"nmge";"rmse_ms";"r";"liczba_godzin"
+"P1 - Businger-Dyer, z/L ≤ 1 (model w aplikacji)";0,08;0,84;0,013;0,141;1,08;0,935;5755320
+"P2 - Profil obojętny";0,17;0,92;0,029;0,154;1,11;0,923;5755320
+"P3 - Businger-Dyer bez ograniczenia z/L";0,78;1,43;0,13;0,239;2,46;0,73;5755320
+"P4 - Beljaars-Holtslag";0,38;1,04;0,065;0,174;1,42;0,889;5755320
+"P5 - Prędkość tarcia z ERA5";-2,89;2,89;-0,484;0,485;3,16;0,886;5755320

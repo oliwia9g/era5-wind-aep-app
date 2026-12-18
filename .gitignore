@@ -18,3 +18,9 @@ temp_folder_*/
 # wdrozenie na shinyapps.io (kopia danych i zapis konta)
 aplikacja/dane_rds_2025/
 aplikacja/rsconnect/
+
+# pliki robocze pracy (nie są częścią kodu)
+*.docx
+~$*
+notatka.pdf
+overleaf_aktualizacja/

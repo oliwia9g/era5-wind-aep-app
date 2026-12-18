@@ -207,22 +207,32 @@ wykres_krzywa <- function(w, pal) {
 
 # --- Turbina: profil pionowy wiatru --------------------------------------------------
 wykres_profil <- function(w, dane, pal) {
+  # Kontrola profilu: profil z ERA5 na 100 m (używany w obliczeniach AEP) oraz ten sam
+  # model profilu poprowadzony od prędkości ERA5 na 10 m. Zbieżność obu krzywych z punktem
+  # ERA5 na drugiej wysokości pokazuje, jak dobrze model odtwarza pionowy profil wiatru.
   H <- w$parametry$H
   wys <- seq(10, 200, by = 5)
   pp <- parametry_profilu(dane, w$parametry$z0)
-  vs <- vapply(wys, function(z) mean(predkosc_na_wysokosci(dane, z, pp = pp)), numeric(1))
+  F10 <- czlon_profilu(10, pp$z0, pp$odwL)
+  v_z100 <- vapply(wys, function(z) mean(predkosc_na_wysokosci(dane, z, pp = pp)), numeric(1))
+  v_z10  <- vapply(wys, function(z) mean(dane$wind_speed_10m * czlon_profilu(z, pp$z0, pp$odwL) / F10), numeric(1))
   plotly::plot_ly() |>
-    plotly::add_lines(x = vs, y = wys, name = "Profil modelowy", line = list(color = pal$teal, width = 2),
-                      hovertemplate = "%{y} m: <b>%{x:.2f} m/s</b><extra>model</extra>") |>
+    plotly::add_lines(x = v_z100, y = wys, name = "Profil z ERA5 100 m (obliczenia AEP)",
+                      line = list(color = pal$teal, width = 2.5),
+                      hovertemplate = "%{y} m: <b>%{x:.2f} m/s</b><extra>z 100 m</extra>") |>
+    plotly::add_lines(x = v_z10, y = wys, name = "Profil z ERA5 10 m (kontrola)",
+                      line = list(color = pal$amber, width = 2, dash = "dash"),
+                      hovertemplate = "%{y} m: <b>%{x:.2f} m/s</b><extra>z 10 m</extra>") |>
     plotly::add_markers(x = c(mean(dane$wind_speed_10m), mean(dane$wind_speed_100m)), y = c(10, 100),
                         name = "ERA5 (10 m, 100 m)",
                         marker = list(color = pal$surface, size = 10, line = list(color = pal$ink, width = 2)),
                         hovertemplate = "ERA5 %{y} m: <b>%{x:.2f} m/s</b><extra></extra>") |>
     plotly::add_markers(x = w$v_hub_sr, y = H, name = "Wysokość piasty",
-                        marker = list(color = pal$amber, size = 12, line = list(color = pal$surface, width = 2)),
+                        marker = list(color = pal$ink, symbol = "diamond", size = 11,
+                                      line = list(color = pal$surface, width = 2)),
                         hovertemplate = "piasta %{y} m: <b>%{x:.2f} m/s</b><extra></extra>") |>
-    motyw(pal, legend = list(orientation = "h", x = 0, y = 1.16, font = list(color = pal$muted)),
-          margin = list(l = 56, r = 16, t = 56, b = 48),
+    motyw(pal, legend = list(orientation = "h", x = 0, y = 1.22, font = list(color = pal$muted)),
+          margin = list(l = 56, r = 16, t = 72, b = 48),
           xaxis = list(title = "Średnia prędkość [m/s]", rangemode = "tozero", gridcolor = pal$grid,
                        tickfont = list(color = pal$muted)),
           yaxis = list(title = "Wysokość [m]", range = c(0, 205), gridcolor = pal$grid,
@@ -273,14 +283,18 @@ wykres_pgt_dobowy <- function(w, pal) {
 }
 
 wykres_pgt_klasy <- function(w, pal) {
-  k <- factor(w$godzinowe$klasa_pgt, levels = KLASY_PGT)
-  proc <- as.numeric(prop.table(table(k))) * 100
-  plotly::plot_ly(x = KLASY_PGT, y = proc, type = "bar",
-    marker = list(color = unname(KOLORY_PGT[KLASY_PGT]), line = list(color = pal$surface, width = 1)),
+  # trzy grupy jak na wykresie dobowym: klasy pośrednie (A-B, B-C, C-D) należą do grupy chwiejnej
+  g <- grupa_pgt(w$godzinowe$klasa_pgt)
+  proc <- as.numeric(prop.table(table(g))) * 100
+  kol <- c(KOLORY_PGT[["B"]], pal$neutral, KOLORY_PGT[["F"]])
+  opis <- c("klasy A-C (z pośrednimi)", "klasa D", "klasy E-G")
+  plotly::plot_ly(x = levels(g), y = proc, type = "bar",
+    marker = list(color = kol, line = list(color = pal$surface, width = 1)),
     text = paste0(fmt(proc, 0), "%"), textposition = "outside", cliponaxis = FALSE,
-    textfont = list(color = pal$muted, size = 11),
-    hovertemplate = "Klasa %{x}: <b>%{y:.1f}%</b> godzin<extra></extra>") |>
-    motyw(pal, showlegend = FALSE, margin = list(l = 44, r = 8, t = 24, b = 40),
-          xaxis = list(title = "", type = "category", gridcolor = "rgba(0,0,0,0)"),
+    textfont = list(color = pal$muted, size = 12), customdata = opis,
+    hovertemplate = "%{x}<br>%{customdata}: <b>%{y:.1f}%</b> godzin<extra></extra>") |>
+    motyw(pal, showlegend = FALSE, bargap = 0.35, margin = list(l = 44, r = 8, t = 24, b = 40),
+          xaxis = list(title = "", type = "category", gridcolor = "rgba(0,0,0,0)",
+                       categoryorder = "array", categoryarray = levels(g)),
           yaxis = list(title = "% godzin", rangemode = "tozero"))
 }

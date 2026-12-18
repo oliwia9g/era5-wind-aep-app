@@ -16,14 +16,14 @@ Projekt powstał w ramach pracy inżynierskiej na Akademii Górniczo-Hutniczej i
   - długość Monina-Obukhova z zależności Goldera;
   - poprawka stabilności Busingera-Dyera z ograniczeniem z/L ≤ 1.
 
-  Profil jest zakotwiczony w prędkości wiatru ERA5 na 100 m.
+  Prędkością odniesienia profilu jest prędkość wiatru ERA5 na 100 m.
 - **Godzinowa korekta gęstości powietrza** z ciśnienia, temperatury i punktu rosy (temperatura wirtualna). Zgodnie z IEC 61400-12-1 dla turbin z regulacją kąta łopat krzywa mocy jest odczytywana dla prędkości znormalizowanej v·(ρ/ρ₀)^(1/3).
 - **Straty i oblodzenie.** Regulowane straty systemowe oraz opcjonalny model oblodzenia łopat.
 - **Wskaźniki:** AEP, współczynnik wykorzystania mocy (CF) i uniknięta emisja CO₂ (wskaźnik KOBiZE).
 - **Interaktywne wyniki:**
   - róża wiatrów i dopasowanie rozkładu Weibulla (MLE);
   - produkcja w cyklu dobowym i miesięcznym, diagram przepływu energii;
-  - ranking turbin, pionowy profil wiatru, weryfikacja profilu;
+  - ranking turbin, kontrola profilu pionowego wiatru, weryfikacja profilu;
   - eksport pełnego wyniku godzinowego do pliku CSV.
 - **Sześć modeli turbin** z krzywymi mocy producentów z otwartej bazy OEDB (rozpowszechnianej z biblioteką windpowerlib).
 
@@ -35,6 +35,7 @@ Projekt powstał w ramach pracy inżynierskiej na Akademii Górniczo-Hutniczej i
 │   ├── pobieranie.R            # 1. pobranie danych ERA5 z API Copernicus CDS
 │   ├── przetwarzanie.R         # 2. wyodrębnienie szeregów godzinowych dla 657 węzłów -> CSV
 │   ├── wykres_goldera.R        # rysunek: 1/L w zależności od szorstkości (kod modelu z aplikacji)
+│   ├── analiza_gestosci_piasta.R # wpływ przeliczenia gęstości powietrza na wysokość piasty
 │   └── wyniki_rozdzial4.R      # rozdział 4 pracy: weryfikacja, lokalizacje, wrażliwość, mapy
 ├── aplikacja/                  # aplikacja Shiny
 │   ├── app.R                   # interfejs i logika serwera
@@ -58,7 +59,7 @@ Projekt powstał w ramach pracy inżynierskiej na Akademii Górniczo-Hutniczej i
 
 ## Wymagania
 
-- R w wersji ≥ 4.1 i RStudio (zalecane)
+- R w wersji ≥ 4.1 (testowano na R 4.6.1) i RStudio (zalecane)
 - Pakiety potrzebne do działania aplikacji:
 
   ```r
@@ -119,21 +120,24 @@ Po przygotowaniu danych uruchom z głównego folderu projektu:
 ```r
 source("Skrypty/wyniki_rozdzial4.R")   # tabele i rysunki -> wyniki_rozdz4/
 source("Skrypty/wykres_goldera.R")     # rysunek zależności Goldera
+source("Skrypty/analiza_gestosci_piasta.R")   # gęstość powietrza na wysokości piasty
 ```
 
-Oba skrypty korzystają z silnika obliczeniowego aplikacji, więc wyniki są identyczne z wartościami wyświetlanymi w aplikacji.
+Skrypty korzystają z silnika obliczeniowego aplikacji, więc wyniki są identyczne z wartościami wyświetlanymi w aplikacji.
 
 ## Wyniki (ERA5, 2025, 657 węzłów)
 
 Weryfikacja profilu wiatru polega na wyznaczeniu prędkości na 100 m z prędkości na 10 m i porównaniu jej z ERA5 na 100 m dla 5 755 320 godzin:
 
-| Wariant profilu | Bias [m/s] | RMSE [m/s] |
-|---|---|---|
-| **Businger-Dyer, z/L ≤ 1 (model w aplikacji)** | **0,08** | **1,08** |
-| Profil obojętny | 0,17 | 1,11 |
-| Businger-Dyer bez ograniczenia z/L | 0,78 | 2,46 |
-| Beljaars-Holtslag | 0,38 | 1,42 |
-| Prędkość tarcia pobrana bezpośrednio z ERA5 | −2,89 | 3,16 |
+| Wariant profilu | MB [m/s] | MGE [m/s] | RMSE [m/s] | r |
+|---|---|---|---|---|
+| **P1: Businger-Dyer, z/L ≤ 1 (model w aplikacji)** | **0,08** | **0,84** | **1,08** | **0,935** |
+| P2: profil obojętny | 0,17 | 0,92 | 1,11 | 0,923 |
+| P3: Businger-Dyer bez ograniczenia z/L | 0,78 | 1,43 | 2,46 | 0,730 |
+| P4: Beljaars-Holtslag | 0,38 | 1,04 | 1,42 | 0,889 |
+| P5: prędkość tarcia pobrana bezpośrednio z ERA5 | −2,89 | 2,89 | 3,16 | 0,886 |
+
+MB – błąd średni, MGE – średni błąd bezwzględny, RMSE – pierwiastek błędu średniokwadratowego, r – współczynnik korelacji.
 
 Dla turbiny Nordex N131/3000 na wysokości 120 m przy stratach 10% mediana współczynnika wykorzystania mocy w Polsce wynosi **33,6%**. Wartości mieszczą się w przedziale od 6,8% na południu kraju do 50,0% na wybrzeżu Bałtyku.
 

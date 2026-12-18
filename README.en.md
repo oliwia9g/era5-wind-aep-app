@@ -11,14 +11,14 @@ The project was developed as part of an engineering thesis at the AGH University
 ## Features
 
 - **Any location in Poland.** Pick a point on the map or search for a town or address (Nominatim). Hourly data are interpolated from the nearest ERA5 grid nodes (inverse distance weighting).
-- **Physically based wind profile.** Hourly Pasquill-Gifford-Turner (PGT) stability classes, the Monin-Obukhov length from Golder's relations, and a Businger-Dyer stability correction (z/L ≤ 1). The profile is anchored to the ERA5 wind speed at 100 m.
+- **Physically based wind profile.** Hourly Pasquill-Gifford-Turner (PGT) stability classes, the Monin-Obukhov length from Golder's relations, and a Businger-Dyer stability correction (z/L ≤ 1). The ERA5 wind speed at 100 m is used as the reference speed of the profile.
 - **Hourly air density correction** from pressure, temperature and dew point (virtual temperature). It follows IEC 61400-12-1 for pitch-regulated turbines: the power curve is read at the normalised wind speed v·(ρ/ρ₀)^(1/3).
 - **Losses and icing.** Adjustable system losses and an optional blade icing model.
 - **Key indicators:** AEP, capacity factor (CF) and avoided CO₂ emissions (KOBiZE emission factor).
 - **Interactive results:**
   - wind rose and Weibull fit (MLE);
   - diurnal and monthly production, energy flow diagram;
-  - turbine ranking, vertical wind profile, profile verification;
+  - turbine ranking, vertical wind profile check, profile verification;
   - export of the full hourly result to CSV.
 - **Six turbine models** with manufacturer power curves from the open OEDB database (distributed with windpowerlib).
 
@@ -30,6 +30,7 @@ The project was developed as part of an engineering thesis at the AGH University
 │   ├── pobieranie.R            # 1. download ERA5 data from the Copernicus CDS API
 │   ├── przetwarzanie.R         # 2. extract hourly series for 657 land nodes -> CSV
 │   ├── wykres_goldera.R        # figure: 1/L vs. roughness (uses the app's model code)
+│   ├── analiza_gestosci_piasta.R # effect of converting air density to hub height
 │   └── wyniki_rozdzial4.R      # thesis chapter 4: verification, case studies, sensitivity, maps
 ├── aplikacja/                  # Shiny application
 │   ├── app.R                   # UI and server
@@ -55,7 +56,7 @@ Code comments, file names and the user interface are in Polish. A Polish version
 
 ## Requirements
 
-- R ≥ 4.1 and RStudio (recommended)
+- R ≥ 4.1 (tested with R 4.6.1) and RStudio (recommended)
 - Packages for the application:
 
   ```r
@@ -116,21 +117,24 @@ With the data prepared, run from the project root:
 ```r
 source("Skrypty/wyniki_rozdzial4.R")   # tables and figures -> wyniki_rozdz4/
 source("Skrypty/wykres_goldera.R")     # Golder relation figure
+source("Skrypty/analiza_gestosci_piasta.R")   # air density at hub height
 ```
 
-Both scripts use the application's calculation engine, so the numbers are identical to those shown in the app.
+The scripts use the application's calculation engine, so the numbers are identical to those shown in the app.
 
 ## Results (ERA5, 2025, 657 nodes)
 
 Wind profile verification predicts the 100 m wind speed from 10 m and compares it with ERA5 at 100 m over 5,755,320 hours:
 
-| Profile variant | Bias [m/s] | RMSE [m/s] |
-|---|---|---|
-| **Businger-Dyer, z/L ≤ 1 (used in the app)** | **0.08** | **1.08** |
-| Neutral profile | 0.17 | 1.11 |
-| Businger-Dyer without the z/L limit | 0.78 | 2.46 |
-| Beljaars-Holtslag | 0.38 | 1.42 |
-| ERA5 friction velocity used directly | −2.89 | 3.16 |
+| Profile variant | MB [m/s] | MGE [m/s] | RMSE [m/s] | r |
+|---|---|---|---|---|
+| **P1: Businger-Dyer, z/L ≤ 1 (used in the app)** | **0.08** | **0.84** | **1.08** | **0.935** |
+| P2: neutral profile | 0.17 | 0.92 | 1.11 | 0.923 |
+| P3: Businger-Dyer without the z/L limit | 0.78 | 1.43 | 2.46 | 0.730 |
+| P4: Beljaars-Holtslag | 0.38 | 1.04 | 1.42 | 0.889 |
+| P5: ERA5 friction velocity used directly | −2.89 | 2.89 | 3.16 | 0.886 |
+
+MB – mean bias, MGE – mean gross error, RMSE – root mean square error, r – correlation coefficient.
 
 For a Nordex N131/3000 at 120 m hub height with 10% losses, the median capacity factor in Poland is **33.6%**. Values range from 6.8% in the south to 50.0% on the Baltic coast.
 
