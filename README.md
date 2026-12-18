@@ -2,30 +2,102 @@
 
 🇵🇱 Polski | [🇬🇧 English](README.en.md)
 
-Aplikacja webowa do estymacji **rocznej produkcji energii (AEP)** lądowych turbin wiatrowych w dowolnym miejscu w Polsce na podstawie godzinowych danych reanalizy **ERA5**. Zbudowana w R z wykorzystaniem frameworka **Shiny**.
+Aplikacja webowa do estymacji **rocznej produkcji energii (AEP)** lądowych turbin wiatrowych w dowolnym miejscu w Polsce na podstawie godzinowych danych reanalizy **ERA5** z 2025 roku. Zbudowana w R z wykorzystaniem frameworka **Shiny**.
 
 Projekt powstał w ramach pracy inżynierskiej na Akademii Górniczo-Hutniczej im. Stanisława Staszica w Krakowie (Wydział Geodezji Górniczej i Inżynierii Środowiska, kierunek Informatyka Geoprzestrzenna).
 
+**Wersja online:** https://oliwia9g.shinyapps.io/ERA5-wind-aep-app/
+
 ![Współczynnik wykorzystania mocy turbiny Nordex N131/3000 na wysokości 120 m w Polsce](wyniki_rozdz4/rys_4_7_mapa_cf.png)
 
-## Funkcje
+## Spis treści
 
-- **Dowolna lokalizacja w Polsce.** Punkt wybiera się na mapie albo wyszukuje po nazwie miejscowości lub adresie (Nominatim). Dane godzinowe są interpolowane z najbliższych węzłów siatki ERA5 metodą odwrotnych odległości (IDW).
-- **Fizyczny model profilu wiatru:**
-  - godzinowe klasy stabilności Pasquilla-Gifforda-Turnera (PGT);
-  - długość Monina-Obukhova z zależności Goldera;
-  - poprawka stabilności Busingera-Dyera z ograniczeniem z/L ≤ 1.
+- [Do czego służy aplikacja](#do-czego-służy-aplikacja)
+- [Funkcje aplikacji](#funkcje-aplikacji)
+- [Model obliczeniowy](#model-obliczeniowy)
+- [Katalog turbin](#katalog-turbin)
+- [Struktura repozytorium](#struktura-repozytorium)
+- [Wymagania](#wymagania)
+- [Uruchomienie](#uruchomienie)
+- [Wyniki (ERA5, 2025, 657 węzłów)](#wyniki-era5-2025-657-węzłów)
+- [Ograniczenia](#ograniczenia)
+- [Źródła danych i licencje](#źródła-danych-i-licencje)
+- [Jak cytować](#jak-cytować)
+- [Autorka](#autorka)
 
-  Prędkością odniesienia profilu jest prędkość wiatru ERA5 na 100 m.
-- **Godzinowa korekta gęstości powietrza** z ciśnienia, temperatury i punktu rosy (temperatura wirtualna). Zgodnie z IEC 61400-12-1 dla turbin z regulacją kąta łopat krzywa mocy jest odczytywana dla prędkości znormalizowanej v·(ρ/ρ₀)^(1/3).
-- **Straty i oblodzenie.** Regulowane straty systemowe oraz opcjonalny model oblodzenia łopat.
-- **Wskaźniki:** AEP, współczynnik wykorzystania mocy (CF) i uniknięta emisja CO₂ (wskaźnik KOBiZE).
-- **Interaktywne wyniki:**
-  - róża wiatrów i dopasowanie rozkładu Weibulla (MLE);
-  - produkcja w cyklu dobowym i miesięcznym, diagram przepływu energii;
-  - ranking turbin, kontrola profilu pionowego wiatru, weryfikacja profilu;
-  - eksport pełnego wyniku godzinowego do pliku CSV.
-- **Sześć modeli turbin** z krzywymi mocy producentów z otwartej bazy OEDB (rozpowszechnianej z biblioteką windpowerlib).
+## Do czego służy aplikacja
+
+Aplikacja jest przeznaczona do **wstępnej oceny lokalizacji** turbiny wiatrowej, czyli do etapu, na którym porównuje się kilka miejsc i modeli turbin przed zleceniem kosztownych pomiarów wiatru. Pokazuje też krok po kroku, skąd bierze się wynik, dlatego może służyć celom dydaktycznym.
+
+W odróżnieniu od narzędzi opartych na wartościach średnich wieloletnich aplikacja liczy produkcję **dla każdej z 8760 godzin roku**, z godzinową klasą stabilności atmosfery, godzinową gęstością powietrza i opcjonalnym oblodzeniem. Pozwala to analizować nie tylko roczny uzysk, ale też jego zmienność w ciągu doby i roku.
+
+## Funkcje aplikacji
+
+Interfejs składa się z panelu bocznego i pięciu zakładek, jest dostępny w motywie jasnym i ciemnym, a układ dostosowuje się do szerokości ekranu. Wszystkie godziny podawane są w czasie UTC, zgodnie z danymi ERA5.
+
+**Panel konfiguracji (4 kroki)**
+- **Lokalizacja:** kliknięcie na mapie albo wyszukiwarka nazw miejscowości, adresów i współrzędnych (Nominatim). Na mapie widać węzły ERA5 użyte w interpolacji; grubość linii odpowiada wadze IDW.
+- **Turbina:** jeden z sześciu modeli i wysokość piasty 80–160 m.
+- **Teren:** szorstkość podłoża z ERA5 (zmienna w ciągu roku) albo stała: 0,03 m (otwarte pole), 0,1 m (niskie uprawy), 0,5 m (las, zabudowa).
+- **Straty:** straty systemowe 0–30% (domyślnie 10%) i przełącznik oblodzenia łopat.
+
+Obliczenia uruchamia przycisk „Oblicz uzysk”. Po zmianie parametrów aplikacja sygnalizuje, że wyświetlane wyniki są nieaktualne.
+
+**Przegląd**
+- animowana mapa średniego miesięcznego pola wiatru na 100 m (podkład stonowany, OpenStreetMap lub zdjęcia satelitarne);
+- dane ERA5 dla punktu: odległość do węzła, wysokość terenu, średnia prędkość na 100 m, temperatura, szorstkość;
+- wskaźniki główne: AEP [MWh], średnia prędkość na piaście, CF [%], uniknięta emisja CO₂ [t/rok];
+- diagram przepływu energii (Sankey): od energii wiatru, przez granicę Betza i charakterystykę turbiny, do AEP netto;
+- czas pracy turbiny w roku: postój, praca częściowa, moc nominalna, wyłączenie przy silnym wietrze;
+- symulator pracy turbiny odtwarzający rok 2025 godzina po godzinie.
+
+**Wiatr**
+- róża wiatrów na wysokości piasty (16 sektorów, 5 przedziałów prędkości);
+- histogram prędkości z dopasowanym rozkładem Weibulla (metoda największej wiarygodności, pakiet `fitdistrplus`);
+- stabilność atmosfery w ciągu doby (klasy PGT) i częstość klas w trzech grupach równowagi: chwiejna (A–C), obojętna (D), stała (E–G);
+- statystyki wiatru na 10 m, 100 m i wysokości piasty (średnia, mediana, 90. percentyl, k i c Weibulla, maksymalny poryw);
+- weryfikacja profilu wiatru dla wybranego punktu (MB, RMSE i r).
+
+**Energia**
+- średni profil dobowy mocy według pór roku;
+- produkcja miesięczna z energią utraconą przez oblodzenie i straty;
+- mapa ciepła średniej mocy: miesiąc × godzina;
+- bilans energii (wykres kaskadowy): produkcja brutto → korekta gęstości → oblodzenie → straty → AEP netto.
+
+**Turbina**
+- krzywa mocy z rozkładem godzin pracy w przedziałach prędkości;
+- kontrola profilu pionowego wiatru: profil od ERA5 na 100 m (używany do AEP) i profil kontrolny od ERA5 na 10 m;
+- ranking wszystkich sześciu turbin według AEP i CF dla tych samych ustawień;
+- karta parametrów turbiny z odnośnikami do karty technicznej i bazy OEDB.
+
+**Dane i metoda**
+- opis siedmiu kroków obliczeń, źródła danych i metod;
+- eksport pełnego wyniku godzinowego do pliku CSV (m.in. prędkość na 10 m, 100 m i piaście, kierunek, gęstość, prędkość znormalizowana, klasa PGT, długość Monina-Obukhova, moc przed i po korekcie gęstości, moc netto).
+
+## Model obliczeniowy
+
+1. **Interpolacja przestrzenna.** Szereg godzinowy dla punktu jest średnią ważoną odwrotnością kwadratu odległości (IDW) z maksymalnie czterech najbliższych węzłów ERA5 w promieniu 40 km; odległość liczona jest wzorem haversine. Szorstkość jest uśredniana logarytmicznie. Punkt bliżej niż 1 km od węzła korzysta bezpośrednio z jego danych.
+2. **Klasa stabilności PGT** dla każdej godziny z prędkości wiatru na 10 m, promieniowania słonecznego (w dzień, progi 300 i 600 W/m²) i zachmurzenia (w nocy). Tabela w aplikacji jest zmodyfikowaną wersją tabeli Pasquilla (1961): przedziały prędkości 2/3/4/6 m/s zamiast 2/3/5/6 m/s, klasa D zamiast E w pochmurną noc przy 2–3 m/s oraz klasy D/G w nocy przy prędkości poniżej 2 m/s. Porównanie z oryginalną tabelą jest w sekcji [Wyniki](#wyniki-era5-2025-657-węzłów).
+3. **Długość Monina-Obukhova** z zależności Goldera aproksymowanych liniowo względem log z₀ (Seinfeld i Pandis); klasy pośrednie są średnią klas sąsiednich, klasa G jest traktowana jak F.
+4. **Profil pionowy wiatru:** profil logarytmiczny z poprawką stabilności Busingera-Dyera (postać Paulsona w warunkach chwiejnych, postać liniowa ograniczona do z/L ≤ 1 w warunkach stałych). Prędkość tarcia jest dobierana tak, aby profil przechodził przez prędkość ERA5 na 100 m, dlatego prędkością odniesienia profilu jest wiatr ERA5 na 100 m.
+5. **Gęstość powietrza i krzywa mocy.** Gęstość liczona co godzinę z ciśnienia, temperatury i punktu rosy (temperatura wirtualna, prężność pary wodnej ze wzoru Magnusa w postaci Boltona). Zgodnie z normą PN-EN IEC 61400-12-1:2023-06 (identyczną z IEC 61400-12-1:2022) dla turbin z regulacją kąta łopat moc odczytuje się z krzywej dla prędkości znormalizowanej v·(ρ/ρ₀)^(1/3), ρ₀ = 1,225 kg/m³. O wyłączeniu turbiny decyduje rzeczywista prędkość na wysokości piasty, a nie prędkość znormalizowana.
+6. **Oblodzenie i straty.** Oblodzenie jest możliwe przy T ≤ 0 °C i T − T_d ≤ 1,5 °C (moc × 0,8). Straty systemowe 0–30% (domyślnie 10%, na podstawie przeglądu literatury).
+7. **Wskaźniki:** AEP jako suma mocy netto z 8760 godzin, CF = AEP / (P_nom · 8760 h), uniknięta emisja CO₂ ze wskaźnikiem KOBiZE 0,717 t/MWh (energia elektryczna z jednostek spalania paliw, dane za 2024 rok).
+
+Pełny opis modelu, wzory i źródła są w pracy inżynierskiej.
+
+## Katalog turbin
+
+| Turbina | Moc nominalna | Średnica wirnika | Moc jednostkowa |
+|---|---|---|---|
+| Vestas V90-2.0 | 2,0 MW | 90 m | 314 W/m² |
+| GE 2.75-120 | 2,75 MW | 120 m | 243 W/m² |
+| Nordex N131/3000 | 3,0 MW | 131 m | 223 W/m² |
+| Vestas V126-3.45 | 3,45 MW | 126 m | 277 W/m² |
+| Siemens SWT-3.6-130 | 3,6 MW | 130 m | 271 W/m² |
+| Enercon E-141 EP4 | 4,2 MW | 141 m | 269 W/m² |
+
+Wszystkie turbiny są regulowane kątem ustawienia łopat (pitch). Krzywe mocy pochodzą z otwartej bazy OEDB rozpowszechnianej z biblioteką windpowerlib. Katalog można rozszerzyć o kolejne modele z bazy OEDB, dopisując je w skrypcie `aplikacja/przygotuj_turbiny.R`.
 
 ## Struktura repozytorium
 
@@ -78,8 +150,6 @@ Projekt powstał w ramach pracy inżynierskiej na Akademii Górniczo-Hutniczej i
 
 ## Uruchomienie
 
-Wersja online: https://oliwia9g.shinyapps.io/ERA5-wind-aep-app/
-
 ### Lokalnie (pełna wersja z danymi ERA5)
 
 Repozytorium zawiera przetworzone dane ERA5 z 2025 roku (folder `dane/dane_rds_2025`, ok. 355 MB), więc aplikacja działa od razu po pobraniu:
@@ -118,16 +188,18 @@ Skrypt kopiuje dane do folderu aplikacji, wysyła aplikację i usuwa kopię. Ser
 Po przygotowaniu danych uruchom z głównego folderu projektu:
 
 ```r
-source("Skrypty/wyniki_rozdzial4.R")   # tabele i rysunki -> wyniki_rozdz4/
-source("Skrypty/wykres_goldera.R")     # rysunek zależności Goldera
-source("Skrypty/analiza_gestosci_piasta.R")   # gęstość powietrza na wysokości piasty
+source("Skrypty/wyniki_rozdzial4.R", encoding = "UTF-8")   # tabele i rysunki -> wyniki_rozdz4/
+source("Skrypty/wykres_goldera.R")                        # rysunek zależności Goldera
+source("Skrypty/analiza_gestosci_piasta.R")               # gęstość powietrza na wysokości piasty
 ```
 
-Skrypty korzystają z silnika obliczeniowego aplikacji, więc wyniki są identyczne z wartościami wyświetlanymi w aplikacji.
+Skrypty korzystają z silnika obliczeniowego aplikacji, więc wyniki są identyczne z wartościami wyświetlanymi w aplikacji. Podsumowanie liczbowe zapisywane jest w pliku `wyniki_rozdz4/podsumowanie_rozdz4.txt`.
 
 ## Wyniki (ERA5, 2025, 657 węzłów)
 
-Weryfikacja profilu wiatru polega na wyznaczeniu prędkości na 100 m z prędkości na 10 m i porównaniu jej z ERA5 na 100 m dla 5 755 320 godzin:
+### Weryfikacja profilu wiatru
+
+Prędkość na 100 m wyznaczono z prędkości ERA5 na 10 m i porównano z prędkością ERA5 na 100 m dla wszystkich 5 755 320 godzin:
 
 | Wariant profilu | MB [m/s] | MGE [m/s] | RMSE [m/s] | r |
 |---|---|---|---|---|
@@ -136,10 +208,58 @@ Weryfikacja profilu wiatru polega na wyznaczeniu prędkości na 100 m z prędko�
 | P3: Businger-Dyer bez ograniczenia z/L | 0,78 | 1,43 | 2,46 | 0,730 |
 | P4: Beljaars-Holtslag | 0,38 | 1,04 | 1,42 | 0,889 |
 | P5: prędkość tarcia pobrana bezpośrednio z ERA5 | −2,89 | 2,89 | 3,16 | 0,886 |
+| P6: prawo potęgowe, α = 1/7 | −1,07 | 1,17 | 1,45 | 0,926 |
+| P7: prawo potęgowe, α zależne od z₀ (Counihan) | −0,28 | 0,88 | 1,04 | 0,926 |
+| P1 z oryginalną tabelą PGT Pasquilla | 0,35 | 0,97 | 1,30 | 0,907 |
 
 MB – błąd średni, MGE – średni błąd bezwzględny, RMSE – pierwiastek błędu średniokwadratowego, r – współczynnik korelacji.
 
-Dla turbiny Nordex N131/3000 na wysokości 120 m przy stratach 10% mediana współczynnika wykorzystania mocy w Polsce wynosi **33,6%**. Wartości mieszczą się w przedziale od 6,8% na południu kraju do 50,0% na wybrzeżu Bałtyku.
+- Model P1 ma najmniejszy błąd średni i średni błąd bezwzględny. Prawo potęgowe z wykładnikiem zależnym od szorstkości (P7) ma nieco mniejsze RMSE, ale większe MB i MGE; przewagą modelu jest to, że przyrost prędkości z wysokością zmienia się co godzinę zależnie od stabilności atmosfery.
+- Największe błędy model ma przy równowadze stałej (klasy E–G, 12,7% godzin): MB 0,46 m/s, MGE 1,35 m/s. Przy równowadze chwiejnej MB wynosi −0,06 m/s, a przy obojętnej 0,09 m/s.
+- Oryginalna tabela Pasquilla przypisuje równowadze stałej 27,5% godzin i daje wyraźnie gorsze dopasowanie niż tabela zmodyfikowana. Porównanie wykonano na tych samych danych, dlatego nie jest ono niezależnym potwierdzeniem modyfikacji.
+
+### Wybrane lokalizacje (Nordex N131/3000, 120 m, straty 10%)
+
+| Lokalizacja | Prędkość na piaście | AEP | CF |
+|---|---|---|---|
+| Słupsk | 7,36 m/s | 11 887 MWh | 45,2% |
+| Poznań | 6,15 m/s | 8 747 MWh | 33,3% |
+| Siedlce | 6,12 m/s | 8 739 MWh | 33,3% |
+| Kraków | 4,98 m/s | 5 683 MWh | 21,6% |
+
+### Potencjał wiatrowy Polski
+
+Dla turbiny Nordex N131/3000 na wysokości 120 m przy stratach 10% mediana współczynnika wykorzystania mocy w Polsce wynosi **33,6%** (średnia 33,2%). Wartości mieszczą się w przedziale od 6,8% na południu kraju do 50,0% na wybrzeżu Bałtyku; CF powyżej 40% występuje w 38 węzłach, a poniżej 20% w 18 węzłach.
+
+### Analiza wrażliwości (zmiana AEP względem ustawień domyślnych)
+
+| Zmiana | Wpływ na AEP |
+|---|---|
+| profil obojętny zamiast P1 | od −0,2% do +1,3% |
+| Businger-Dyer bez ograniczenia z/L | od +1,6% do +4,0% |
+| pominięcie korekty gęstości | od −0,8% do +1,3% |
+| gęstość przeliczona na wysokość piasty | od −0,8% do −0,5% |
+| stała szorstkość zamiast ERA5 | od −3,8% do +0,8% |
+| oblodzenie łopat | od −0,8% do −0,2% |
+| straty 5% lub 15% zamiast 10% | ±5,6% |
+| wysokość piasty 160 m zamiast 80 m | CF wyższy o 4,9–8,7 punktu procentowego |
+
+Zakresy dotyczą czterech lokalizacji z tabeli powyżej. Osobna analiza dla 40 węzłów ERA5 rozmieszczonych co 1° (`Skrypty/analiza_gestosci_piasta.R`) pokazuje, że liczenie gęstości powietrza przy gruncie zamiast na wysokości piasty zawyża AEP średnio o 0,8% (od 0,5% do 0,9%).
+
+### Cykl dobowy
+
+Na wysokości 10 m wiatr jest najsilniejszy w dzień, a na wysokości 100 m i wyżej – w nocy. Na wysokości piasty turbiny wiatr jest więc średnio silniejszy w nocy niż w dzień. Gwałtowny spadek prędkości między 9 a 10 UTC nie jest zjawiskiem fizycznym, tylko cechą danych ERA5 związaną z granicą 12-godzinnych okien asymilacji danych.
+
+## Ograniczenia
+
+- Analiza obejmuje jeden rok (2025), więc nie uwzględnia zmienności międzyrocznej.
+- Rozdzielczość ERA5 (ok. 31 km) nie odwzorowuje lokalnej rzeźby terenu i pokrycia, co ma największe znaczenie w górach.
+- Krzywe mocy dotyczą średnich 10-minutowych, a dane ERA5 są godzinowe i uśrednione przestrzennie, więc wygładzają krótkotrwałe wahania prędkości.
+- Obliczenia dotyczą pojedynczej turbiny i nie uwzględniają strat od wzajemnego zacieniania turbin w farmie.
+- Teoria Monina-Obukhova obowiązuje w warstwie przyziemnej; przy równowadze stałej, gdy warstwa graniczna jest płytka, wysokość piasty może przekraczać jej zasięg.
+- Weryfikacja obejmuje ekstrapolację z 10 na 100 m i ma charakter wewnętrzny (ERA5 wobec ERA5); odcinek od 100 m do wysokości piasty nie został bezpośrednio zweryfikowany.
+- Klasa PGT nie uwzględnia reguły Pasquilla dla godzin wokół wschodu i zachodu słońca, co powoduje zaniżenie prędkości w godzinach wokół wschodu i zachodu słońca.
+- Gęstość powietrza i warunek oblodzenia wyznaczane są dla poziomu gruntu, a nie dla wysokości piasty.
 
 ## Źródła danych i licencje
 
@@ -151,6 +271,12 @@ Dla turbiny Nordex N131/3000 na wysokości 120 m przy stratach 10% mediana wspó
 - **Czcionka**: Inter (SIL Open Font License, zob. `aplikacja/www/fonts/OFL.txt`)
 - **Wskaźnik emisyjności CO₂**: KOBiZE, wskaźnik dla energii elektrycznej wytworzonej w jednostkach spalania paliw, dane za 2024 rok
 
+## Jak cytować
+
+Wersja kodu opisana w pracy inżynierskiej jest oznaczona tagiem `v1.0`.
+
+> Grądzka O. (2026). *ERA5 Wind AEP* (wersja 1.0) [kod źródłowy]. https://github.com/oliwia9g/era5-wind-aep-app
+
 ## Autorka
 
-**Oliwia Grądzka**, Akademia Górniczo-Hutnicza w Krakowie
+**Oliwia Grądzka**, Akademia Górniczo-Hutnicza w Krakowie, 2026 r.
