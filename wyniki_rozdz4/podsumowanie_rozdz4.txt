@@ -8,6 +8,11 @@ Turbina: Nordex N131/3000, wysokość piasty 120 m, straty 10%, dane ERA5 2025, 
   P4 - Beljaars-Holtslag                             MB 0,38 m/s, MGE 1,04 m/s, NMB 0,065, NMGE 0,174, RMSE 1,42 m/s, r 0,889
   P5 - Prędkość tarcia z ERA5                     MB -2,89 m/s, MGE 2,89 m/s, NMB -0,484, NMGE 0,485, RMSE 3,16 m/s, r 0,886
   Korelacja r (model): 0,935; liczba godzin: 5 755 320
+  Warianty dodatkowe (tylko tabela i tekst):
+  P1 z oryginalną tabelą Pasquilla (1961)          MB 0,35 m/s, MGE 0,97 m/s, NMB 0,059, NMGE 0,163, RMSE 1,30 m/s, r 0,907
+  P6 - Prawo potęgowe, alfa = 1/7                   MB -1,07 m/s, MGE 1,17 m/s, NMB -0,180, NMGE 0,196, RMSE 1,45 m/s, r 0,926
+  P7 - Prawo potęgowe, alfa zależne od z0 (Counihan) MB -0,28 m/s, MGE 0,88 m/s, NMB -0,048, NMGE 0,148, RMSE 1,04 m/s, r 0,926
+  Udział grup równowagi [% godzin] - tabela w aplikacji: Chwiejna (A-C) 39,2, Obojętna (D) 48,1, Stała (E-G) 12,7; oryginalna tabela Pasquilla: Chwiejna (A-C) 45,5, Obojętna (D) 27,0, Stała (E-G) 27,5
 
 4.4 Lokalizacje:
   Słupsk  v_piasta 7,36 m/s, AEP 11 887 MWh, CF 45,2%, CO2 8 523 t
@@ -29,7 +34,7 @@ Turbina: Nordex N131/3000, wysokość piasty 120 m, straty 10%, dane ERA5 2025, 
   CF: min 6,8%, mediana 33,6%, max 50,0%; średnia prędkość na piaście 3,51-7,92 m/s
 
 4.8 Czas obliczeń dla jednego punktu (wczytanie + interpolacja + AEP, bez pamięci podręcznej):
-  Słupsk  0,04 s
-  Poznań  0,06 s
+  Słupsk  0,07 s
+  Poznań  0,03 s
   Siedlce  0,03 s
   Kraków  0,03 s

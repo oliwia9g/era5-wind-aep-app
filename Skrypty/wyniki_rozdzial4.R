@@ -106,6 +106,32 @@ grupa_rown <- function(k) factor(ifelse(k %in% c("E", "F", "G"), GRUPY_ROWN[3],
                                         ifelse(k == "D", GRUPY_ROWN[2], GRUPY_ROWN[1])), levels = GRUPY_ROWN)
 sumy_gr <- array(0, c(length(WARIANTY), 3, 5),
                  dimnames = list(names(WARIANTY), GRUPY_ROWN, c("n", "s", "s2", "sa", "so")))
+# Warianty dodatkowe (tylko tabela i tekst, bez wykresów):
+# model P1 z oryginalną tabelą Pasquilla (1961) oraz prawo potęgowe u(100) = u(10) * 10^alfa
+# (Manwell i in. 2009, wzór 2.36; alfa = 1/7 albo alfa zależne od szorstkości wg korelacji Counihana)
+TABELA_PASQUILL <- matrix(c(
+  #  silne  umiark.  słabe   noc_zachm  noc_pogodna
+  "A",   "A-B",  "B",    "E",       "F",    # v < 2 m/s (w oryginale brak klasy nocnej - jak dla 2-3 m/s)
+  "A-B", "B",    "C",    "E",       "F",    # 2-3
+  "B",   "B-C",  "C",    "D",       "E",    # 3-5
+  "C",   "C-D",  "D",    "D",       "D",    # 5-6
+  "C",   "D",    "D",    "D",       "D"     # > 6
+), nrow = 5, byrow = TRUE)
+klasa_pasquill <- function(v10, rad, zachm) {
+  kol <- ifelse(rad > 0, ifelse(rad > PGT_PROG_SILNE, 1L, ifelse(rad > PGT_PROG_UMIARK, 2L, 3L)),
+                ifelse(zachm > PGT_PROG_ZACHM, 4L, 5L))
+  TABELA_PASQUILL[cbind(findInterval(v10, c(2, 3, 5, 6)) + 1L, kol)]
+}
+WARIANTY_DOD <- c(pasquill = "P1 z oryginalną tabelą Pasquilla (1961)",
+                  potega_17 = "P6 - Prawo potęgowe, alfa = 1/7",
+                  potega_z0 = "P7 - Prawo potęgowe, alfa zależne od z0 (Counihan)")
+sumy_dod <- matrix(0, length(WARIANTY_DOD), 5, dimnames = list(names(WARIANTY_DOD), c("n", "s", "s2", "sa", "so")))
+sumy_dod_r <- matrix(0, length(WARIANTY_DOD), 6, dimnames = list(names(WARIANTY_DOD), c("n", "x", "y", "xx", "yy", "xy")))
+godz_grup_pasquill <- setNames(numeric(3), GRUPY_ROWN)
+
+# wykładnik prawa potęgowego zależny od szorstkości (Counihan; zakres stosowalności 0,001 < z0 < 10 m)
+alfa_z0 <- function(z0) { lz <- log10(pmin(pmax(z0, 0.001), 10)); 0.096 * lz + 0.016 * lz^2 + 0.24 }
+
 wyniki_wezlow <- vector("list", nrow(WEZLY))
 t0 <- Sys.time()
 for (i in seq_len(nrow(WEZLY))) {
@@ -131,6 +157,16 @@ for (i in seq_len(nrow(WEZLY))) {
     poza_zakresem[k] <- poza_zakresem[k] + sum(!w_zakr)
     liczniki_hex[k, ] <- liczniki_hex[k, ] + tabulate(hex_klucz(obs[w_zakr], x[w_zakr]), HEX_NB)
   }
+  kl_p <- klasa_pasquill(v10, d$solar_radiation_wm2, d$cloud_cover)
+  odwL_p <- odwrotnosc_L(kl_p, pp$z0)
+  pred_dod <- list(pasquill = v10 * czlon_profilu(100, pp$z0, odwL_p) / czlon_profilu(10, pp$z0, odwL_p),
+                   potega_17 = v10 * 10^(1 / 7), potega_z0 = v10 * 10^alfa_z0(pp$z0))
+  for (k in names(pred_dod)) {
+    x <- pred_dod[[k]]; e <- x - obs
+    sumy_dod[k, ] <- sumy_dod[k, ] + c(length(e), sum(e), sum(e^2), sum(abs(e)), sum(obs))
+    sumy_dod_r[k, ] <- sumy_dod_r[k, ] + c(length(x), sum(x), sum(obs), sum(x^2), sum(obs^2), sum(x * obs))
+  }
+  godz_grup_pasquill <- godz_grup_pasquill + as.numeric(table(grupa_rown(kl_p)))
 
   wynik <- oblicz_aep(d, TURBINA, H_PIASTY, "era5", STRATY, FALSE)
   kom <- (PORA_MIES[d$month] - 1) * 24 + d$hour + 1
@@ -198,6 +234,20 @@ wer <- data.frame(
 wer[c("mb_ms", "mge_ms", "rmse_ms")] <- round(wer[c("mb_ms", "mge_ms", "rmse_ms")], 2)
 wer[c("nmb", "nmge", "r")] <- round(wer[c("nmb", "nmge", "r")], 3)
 zapisz_tab(wer, "tabela_4_3_weryfikacja_profilu.csv")
+
+# Warianty dodatkowe: oryginalna tabela Pasquilla i prawo potęgowe (te same miary)
+r_dod <- apply(sumy_dod_r, 1, function(s) with(as.list(s), (n * xy - x * y) / sqrt((n * xx - x^2) * (n * yy - y^2))))
+wer_dod <- data.frame(
+  wariant = unname(WARIANTY_DOD),
+  mb_ms   = round(sumy_dod[, "s"]  / sumy_dod[, "n"], 2),
+  mge_ms  = round(sumy_dod[, "sa"] / sumy_dod[, "n"], 2),
+  nmb     = round(sumy_dod[, "s"]  / sumy_dod[, "so"], 3),
+  nmge    = round(sumy_dod[, "sa"] / sumy_dod[, "so"], 3),
+  rmse_ms = round(sqrt(sumy_dod[, "s2"] / sumy_dod[, "n"]), 2),
+  r       = round(r_dod, 3))
+zapisz_tab(wer_dod, "tabela_4_3_warianty_dodatkowe.csv")
+udzial_grup_pasquill <- round(100 * godz_grup_pasquill / sum(godz_grup_pasquill), 1)
+udzial_grup_model <- round(100 * sumy_gr["model", , "n"] / sum(sumy_gr["model", , "n"]), 1)
 
 # Weryfikacja w podziale na grupy równowagi atmosfery (te same miary co wyżej)
 wer_gr <- do.call(rbind, lapply(names(WARIANTY), function(k) {
@@ -487,6 +537,12 @@ linie <- c(
   sprintf("  %-50s MB %s m/s, MGE %s m/s, NMB %s, NMGE %s, RMSE %s m/s, r %s", wer$wariant, f(wer$mb_ms, 2),
           f(wer$mge_ms, 2), f(wer$nmb, 3), f(wer$nmge, 3), f(wer$rmse_ms, 2), f(wer$r, 3)),
   sprintf("  Korelacja r (model): %s; liczba godzin: %s", f(r_model, 3), f(sumy["model", "n"], 0)),
+  "  Warianty dodatkowe (tylko tabela i tekst):",
+  sprintf("  %-50s MB %s m/s, MGE %s m/s, NMB %s, NMGE %s, RMSE %s m/s, r %s", wer_dod$wariant, f(wer_dod$mb_ms, 2),
+          f(wer_dod$mge_ms, 2), f(wer_dod$nmb, 3), f(wer_dod$nmge, 3), f(wer_dod$rmse_ms, 2), f(wer_dod$r, 3)),
+  sprintf("  Udział grup równowagi [%% godzin] - tabela w aplikacji: %s; oryginalna tabela Pasquilla: %s",
+          paste(sprintf("%s %s", names(udzial_grup_model), f(udzial_grup_model)), collapse = ", "),
+          paste(sprintf("%s %s", names(udzial_grup_pasquill), f(udzial_grup_pasquill)), collapse = ", ")),
   "", "4.4 Lokalizacje:",
   sprintf("  %-8s v_piasta %s m/s, AEP %s MWh, CF %s%%, CO2 %s t",
           tab44$lokalizacja, f(tab44$v_piasta_ms, 2), f(tab44$aep_mwh, 0), f(tab44$cf_proc),
